@@ -16,6 +16,8 @@ module ActionMailboxDockerRelay
     # message data is moved from the session buffer into the spool in chunks of this size
     FLUSH_THRESHOLD = 64 * 1024
     LINE_BREAK = "\r\n"
+    MAX_RECIPIENTS = 1000
+    MAX_ADDRESS_LENGTH = 1024
     HOSTNAME = Socket.gethostname.freeze
 
     attr_accessor :max_message_size
@@ -23,6 +25,38 @@ module ActionMailboxDockerRelay
 
     def configure_relay(url:, ingress_password:)
       @relayer = ActionMailbox::Relayer.new(url: url, password: ingress_password)
+    end
+
+    # The server runs in CRLF_LEAVE mode so that the original line ending is known here.
+    # Lines are then normalized exactly like CRLF_ENSURE did (all CRs dropped, CRLF
+    # appended), but DATA only ends on exactly "." CRLF following a CRLF-terminated line.
+    # Any other lone "." (e.g. "\n.\n", ".\n") is kept as message content, so a
+    # message cannot smuggle a second SMTP transaction past a stricter upstream MTA.
+    def process_line(session, line, line_break)
+      crlf = line_break == LINE_BREAK
+      previous_crlf = session.fetch(:previous_crlf, true)
+      session[:previous_crlf] = crlf
+      # the raw line was exactly "." CRLF (".\r\r\n" arrives here as ".\r")
+      terminator = line == "." && crlf && previous_crlf
+      line.delete!("\r")
+      if session[:cmd_sequence] == :CMD_DATA && line == "." && !terminator
+        # dot-stuffed form of "." so the gem keeps it as content
+        line = +".."
+      end
+      super(session, line, LINE_BREAK)
+    end
+
+    def on_mail_from_event(_ctx, mail_from_data)
+      raise MidiSmtpServer::Smtpd501Exception if mail_from_data.bytesize > MAX_ADDRESS_LENGTH
+
+      nil
+    end
+
+    def on_rcpt_to_event(ctx, rcpt_to_data)
+      raise MidiSmtpServer::Smtpd501Exception if rcpt_to_data.bytesize > MAX_ADDRESS_LENGTH
+      raise MidiSmtpServer::Smtpd452Exception if ctx[:envelope][:to].size >= MAX_RECIPIENTS
+
+      nil
     end
 
     # midi-smtp-server appends every DATA line (plus CRLF) to ctx[:message][:data]
@@ -144,7 +178,7 @@ module ActionMailboxDockerRelay
 
     server = ActionMailboxDockerRelay::Server.new hosts: hosts, ports: ports, logger_severity: logger_severity,
                                                   max_processings: max_processings, max_connections: max_connections,
-                                                  do_dns_reverse_lookup: false
+                                                  do_dns_reverse_lookup: false, crlf_mode: :CRLF_LEAVE
     server.configure_relay(url: url, ingress_password: password)
     server.max_message_size = max_message_size
 

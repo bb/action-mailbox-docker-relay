@@ -25,6 +25,9 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 
 Invalid values for the `MAX_*` variables abort the start with exit code 113.
 
+Fixed limits: at most 1000 recipients per message (`452`) and 1024 bytes per address (`501`).
+`DATA` ends only on `.` CRLF after a CRLF-terminated line; any other lone `.` (e.g. after a bare LF) is kept as message content, which prevents SMTP smuggling.
+
 
 ## Example Docker Compose file
 
