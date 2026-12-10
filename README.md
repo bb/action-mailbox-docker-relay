@@ -18,6 +18,12 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
   * WARN: messages on startup, shutdown, transient errors
   * INFO: one line per mail processed
   * DEBUG: everything
+* `MAX_MESSAGE_SIZE` (optional, default: `104857600` = 100 MiB): largest accepted message in bytes. Larger messages are rejected after the end of `DATA` with `552 Requested mail action aborted: exceeded storage allocation`; the bytes beyond the limit are discarded, not buffered.
+* `MAX_PROCESSINGS` (optional, default: `16`): number of SMTP sessions handled simultaneously. Further connections are accepted but wait for a free slot before they get the greeting.
+* `MAX_CONNECTIONS` (optional, default: unlimited): number of open TCP connections (waiting ones included). Beyond that, connections are answered with `421` and closed.
+* `TMPDIR` (optional, default: `/tmp`): messages larger than 1 MiB are spooled to an anonymous temporary file in this directory instead of being kept in memory.
+
+Invalid values for the `MAX_*` variables abort the start with exit code 113.
 
 
 ## Example Docker Compose file
@@ -107,7 +113,7 @@ You *do not* need this, if you run and configure your own mail server like those
 
 You do not need this, if you use Amazon SES/SNS. In this case you can use other 3rd party integrations like [action_mailbox_amazon_ingress](https://github.com/bobf/action_mailbox_amazon_ingress).
 
-[Action-mailbox-docker-postfix-relay](https://github.com/Loumaris/action-mailbox-docker-postfix-relay) by Loumaris / Christian Heimke provides roughly the same features, however you *must* build the Docker images yourself as the configuration will be hardcoded. It runs a full Postfix server and contains a minimal Rails app while this project only runs a single Ruby executable which receives the Mail and triggers the webhook. Their Docker image size on disk is ~675 MB while this is <100 MB.
+[Action-mailbox-docker-postfix-relay](https://github.com/Loumaris/action-mailbox-docker-postfix-relay) by Loumaris / Christian Heimke provides roughly the same features, however you *must* build the Docker images yourself as the configuration will be hardcoded. It runs a full Postfix server and contains a minimal Rails app while this project only runs a single Ruby executable which receives the Mail and triggers the webhook. Their Docker image size on disk is ~675 MB while this is ~42 MB.
 
 [PostalServer allows receiving e-mail by HTTP](https://docs.postalserver.io/developer/http-payloads), however you'll need a custom Action Mailbox ingress to process their raw message payload.
 

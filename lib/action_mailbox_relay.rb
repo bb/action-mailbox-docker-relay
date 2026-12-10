@@ -5,25 +5,55 @@
 
 require 'midi-smtp-server'
 require_relative 'mini_action_mailbox_relayer'
+require_relative 'message_spool'
 
 module ActionMailboxDockerRelay
 # Server class
   class Server < MidiSmtpServer::Smtpd
 
-    attr_accessor :url, :ingress_password
+    DEFAULT_MAX_MESSAGE_SIZE = 100 * 1024 * 1024
+    DEFAULT_MAX_PROCESSINGS = 16
+    # message data is moved from the session buffer into the spool in chunks of this size
+    FLUSH_THRESHOLD = 64 * 1024
+    LINE_BREAK = "\r\n"
+    HOSTNAME = Socket.gethostname.freeze
+
+    attr_accessor :max_message_size
+    attr_reader :relayer
+
+    def configure_relay(url:, ingress_password:)
+      @relayer = ActionMailbox::Relayer.new(url: url, password: ingress_password)
+    end
+
+    # midi-smtp-server appends every DATA line (plus CRLF) to ctx[:message][:data]
+    # and calls this hook. Instead of letting the whole mail pile up in that
+    # String, move it into the spool once it exceeds FLUSH_THRESHOLD.
+    # The trailing CRLF stays behind, so the gem's final chomp! still strips
+    # exactly the last line break and ctx[:message][:data] is never empty
+    # (which would re-trigger on_message_data_start_event).
+    def on_message_data_receiving_event(ctx)
+      data = ctx[:message][:data]
+      return if data.bytesize < FLUSH_THRESHOLD
+
+      spool_for(ctx).write(data.byteslice(0, data.bytesize - LINE_BREAK.bytesize))
+      data.replace(LINE_BREAK)
+    end
 
     # get each message after DATA <message> .
     def on_message_data_event(ctx)
       # Output for debug
       logger.debug("mail received at: [#{ctx[:server][:local_ip]}:#{ctx[:server][:local_port]}] from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]}...")
 
+      spool = spool_for(ctx)
+      spool.write(ctx[:message][:data])
+      ctx[:message][:data].clear
 
-      raw_email = ctx[:message][:data]
-      ctx[:envelope][:to].reverse.each do |to|
-        raw_email.prepend("X-Original-To: ", to, "\n")
+      if spool.overflow?
+        logger.warn("Mail from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]} rejected: #{spool.message_bytesize} bytes exceed MAX_MESSAGE_SIZE of #{max_message_size} bytes")
+        raise MidiSmtpServer::Smtpd552Exception
       end
 
-      ActionMailbox::Relayer.new(url: url, password: ingress_password).relay(raw_email).tap do |result|
+      relayer.relay(spool).tap do |result|
         logger.info("Mail from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]}")
 
         case
@@ -35,15 +65,56 @@ module ActionMailboxDockerRelay
           logger.error("UNKNOWN FAILURE: #{result.message}")
         end
       end
+    ensure
+      release_spool(ctx)
+    end
+
+    # Reverse DNS is disabled (see main), which saves a lookup per connection; the
+    # greeting keeps showing the host name, as it did with reverse lookups enabled.
+    def on_connect_event(ctx)
+      ctx[:server][:local_response] = "#{HOSTNAME} says welcome!"
+      ctx[:server][:helo_response] = "#{HOSTNAME} at your service!"
+      super
+    end
+
+    # client vanished in the middle of DATA
+    def on_disconnect_event(ctx)
+      release_spool(ctx)
+      super
     end
 
     def on_logging_event(_ctx, severity, msg, err: nil)
       super
       if err
         @logger_protected.error(err.inspect)
-        @logger_protected.error(err)
+        # the gem's log formatter calls msg.chomp, so only Strings may be logged; passing
+        # the exception itself raised NoMethodError and killed the session without a reply
+        @logger_protected.debug(err.backtrace.join("\n")) if err.backtrace
       end
     end
+
+    private
+
+    def spool_for(ctx)
+      ctx[:message][:spool] ||= begin
+        prefix = ctx[:envelope][:to].map { |to| "X-Original-To: #{to}\n" }.join
+        MessageSpool.new(max_size: max_message_size, prefix: prefix)
+      end
+    end
+
+    def release_spool(ctx)
+      ctx[:message]&.delete(:spool)&.close
+    end
+  end
+
+  def self.positive_integer_env(name, default)
+    value = ENV.fetch(name, "").strip
+    return default if value.empty?
+
+    Integer(value, 10).tap { |int| raise ArgumentError unless int.positive? }
+  rescue ArgumentError
+    puts "#{name} must be a positive integer"
+    exit 113
   end
 
   def self.main
@@ -64,9 +135,16 @@ module ActionMailboxDockerRelay
     ports = ENV.fetch("PORTS", "2525")
     logger_severity = Logger::SEV_LABEL.index ENV.fetch("LOG_LEVEL", "WARN").upcase # WARN if not present, DEBUG if wrong/unkown
 
-    server = ActionMailboxDockerRelay::Server.new hosts: hosts, ports: ports, logger_severity: logger_severity
-    server.url = url
-    server.ingress_password = password
+    max_message_size = positive_integer_env("MAX_MESSAGE_SIZE", Server::DEFAULT_MAX_MESSAGE_SIZE)
+    max_processings = positive_integer_env("MAX_PROCESSINGS", Server::DEFAULT_MAX_PROCESSINGS)
+    max_connections = positive_integer_env("MAX_CONNECTIONS", nil)
+    max_processings = [max_processings, max_connections].min if max_connections
+
+    server = ActionMailboxDockerRelay::Server.new hosts: hosts, ports: ports, logger_severity: logger_severity,
+                                                  max_processings: max_processings, max_connections: max_connections,
+                                                  do_dns_reverse_lookup: false
+    server.configure_relay(url: url, ingress_password: password)
+    server.max_message_size = max_message_size
 
 
     # save flag for Ctrl-C pressed
