@@ -1,4 +1,4 @@
-ARG RUBY_IMAGE=ruby:4.0.4-alpine3.23
+ARG RUBY_IMAGE=ruby:4.0.10-alpine3.24
 
 FROM ${RUBY_IMAGE} AS builder
 
