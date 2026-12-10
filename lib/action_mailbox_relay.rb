@@ -35,7 +35,9 @@ module ActionMailboxDockerRelay
       data = ctx[:message][:data]
       return if data.bytesize < FLUSH_THRESHOLD
 
-      spool_for(ctx).write(data.byteslice(0, data.bytesize - LINE_BREAK.bytesize))
+      chunk = data.byteslice(0, data.bytesize - LINE_BREAK.bytesize)
+      spool_for(ctx).write(chunk)
+      chunk.clear
       data.replace(LINE_BREAK)
     end
 

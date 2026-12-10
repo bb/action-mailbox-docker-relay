@@ -54,9 +54,11 @@ module ActionMailboxDockerRelay
       @file
     end
 
+    # String#clear frees the buffer right away instead of waiting for the GC
     def close
       @file&.close
       @file = nil
+      @buffer&.clear
       @buffer = nil
     end
 
@@ -65,6 +67,7 @@ module ActionMailboxDockerRelay
     def spill!
       @file = Tempfile.create(anonymous: true, binmode: true)
       @file.write(@buffer)
+      @buffer.clear
       @buffer = nil
     end
   end
