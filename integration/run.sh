@@ -9,7 +9,7 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 RUBY_IMAGE=${RUBY_IMAGE:-ruby:4.0.10-alpine3.24}
 NET=relay-test-$$
 URL=http://ingress:8080/rails/action_mailbox/relay/inbound_emails
-CONTAINERS="ingress relay relay-500 relay-badpw relay-down relay-flip relay-small relay-full"
+CONTAINERS="ingress relay relay-500 relay-badpw relay-down relay-flip relay-laravel relay-laravel-822 relay-small relay-full"
 
 cleanup() {
   for c in $CONTAINERS; do docker rm -f "$NET-$c" >/dev/null 2>&1 || true; done
@@ -32,6 +32,9 @@ relay relay-500 -e URL=http://ingress:8080/status/500
 relay relay-badpw -e URL=$URL -e INGRESS_PASSWORD=wrong
 relay relay-down -e URL=http://ingress:9999/
 relay relay-flip -e URL=http://ingress:8080/flip
+LARAVEL_URL=http://ingress:8080/laravel-mailbox/mailcare
+relay relay-laravel -e URL=$LARAVEL_URL -e INGRESS_USERNAME=laravel-mailbox
+relay relay-laravel-822 -e URL=$LARAVEL_URL -e INGRESS_USERNAME=laravel-mailbox -e CONTENT_TYPE=message/rfc822
 relay relay-small -e URL=$URL -e MAX_MESSAGE_SIZE=1000 -e MAX_CONNECTIONS=1
 relay relay-full -e URL=$URL --tmpfs /tmp:size=1200k
 
@@ -54,6 +57,21 @@ startup() { # startup <label> <docker run options...>
   docker rm -f "$id" >/dev/null
 }
 
+# startup warnings: what a running relay logs before its "Starting" line
+warnings() { # warnings <label> <docker run options...>
+  label=$1
+  shift
+  id=$(docker run -d -e INGRESS_PASSWORD=x "$@" "$IMAGE")
+  tries=0
+  until docker logs "$id" 2>&1 | grep -q 'Starting ActionMailbox' || [ $tries -ge 20 ]; do
+    sleep 0.5
+    tries=$((tries + 1))
+  done
+  found=$(docker logs "$id" 2>&1 | sed -n '/Starting ActionMailbox/q; s/^.*\[WARN\] //p')
+  printf '%s\n' "${found:-no warning}" | sed "s|^|$label: |"
+  docker rm -f "$id" >/dev/null
+}
+
 # keep going after a failing step, so the diff shows everything that changed
 actual=$(
   set +e
@@ -64,6 +82,16 @@ actual=$(
   startup "URL without host" -e URL=http:///x -e INGRESS_PASSWORD=x
   startup "MAX_PROCESSINGS=0" -e URL=$URL -e INGRESS_PASSWORD=x -e MAX_PROCESSINGS=0
   startup "MAX_MESSAGE_SIZE=1_000" -e URL=$URL -e INGRESS_PASSWORD=x -e MAX_MESSAGE_SIZE=1_000
+  startup "CONTENT_TYPE with newline" -e URL=$URL -e INGRESS_PASSWORD=x -e "CONTENT_TYPE=$(printf 'a\nb')"
+  warnings "Rails defaults" -e URL=$URL
+  warnings "Rails with message/rfc2822" -e URL=$URL -e CONTENT_TYPE=message/rfc2822
+  warnings "Rails with Laravel URL" -e URL=$LARAVEL_URL
+  warnings "Laravel defaults" -e URL=$LARAVEL_URL -e INGRESS_USERNAME=laravel-mailbox
+  warnings "Laravel with message/rfc822 and Rails URL" -e URL=$URL -e INGRESS_USERNAME=laravel-mailbox \
+    -e CONTENT_TYPE=message/rfc822
+  warnings "other username" -e URL=http://ingress:8080/x -e INGRESS_USERNAME=me -e CONTENT_TYPE=message/rfc2822
+  warnings "other username, message/global" -e URL=http://ingress:8080/x -e INGRESS_USERNAME=me \
+    -e CONTENT_TYPE=message/global
   docker stop "$NET-relay" >/dev/null
   printf '%s\n' "docker stop: exit $(docker inspect -f '{{.State.ExitCode}}' "$NET-relay")"
 )

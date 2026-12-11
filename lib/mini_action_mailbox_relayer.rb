@@ -13,12 +13,12 @@ module ActionMailbox
       def success? = status_code == "2.0.0"
     end
 
-    CONTENT_TYPE = "message/rfc822"
     VERSION      = "0.0.1"
     USER_AGENT   = "action-mailbox-docker-relay v#{VERSION} https://github.com/bb/action-mailbox-docker-relay"
 
-    def initialize(url:, username: "actionmailbox", password:)
+    def initialize(url:, username:, password:, content_type:)
       @uri = URI(url)
+      @content_type = content_type
       @authorization = "Basic #{["#{username}:#{password}"].pack("m0")}".freeze
       @idle = Thread::Queue.new
     end
@@ -44,7 +44,7 @@ module ActionMailbox
     private
       def post(source)
         request = Net::HTTP::Post.new(@uri)
-        request["Content-Type"]  = CONTENT_TYPE
+        request["Content-Type"]  = @content_type
         request["User-Agent"]    = USER_AGENT
         request["Authorization"] = @authorization
         request.body_stream      = source.to_io

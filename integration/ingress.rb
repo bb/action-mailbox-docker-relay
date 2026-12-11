@@ -3,11 +3,12 @@
 #   POST /status/NNN  answers NNN
 #   POST /flip        answers 500, then 200, then 500, ...
 #   wrong password    answers 401
+#   POST .../mailcare answers 302 unless Content-Type is message/rfc2822, like Laravel Mailbox
 require "socket"
 require "digest"
 require "json"
 
-EXPECTED_AUTH = "Basic " + ["actionmailbox:actionmailbox"].pack("m0")
+EXPECTED_AUTH = %w[actionmailbox laravel-mailbox].map { "Basic " + ["#{_1}:actionmailbox"].pack("m0") }
 results = []
 flips = 0
 mutex = Mutex.new
@@ -40,7 +41,8 @@ loop do
           results << { "len" => headers["content-length"].to_i, "sha" => digest.hexdigest, "path" => path,
                        "ct" => headers["content-type"], "ua" => headers["user-agent"] }
         end
-        code = if headers["authorization"] != EXPECTED_AUTH then 401
+        code = if !EXPECTED_AUTH.include?(headers["authorization"]) then 401
+               elsif path.end_with?("/mailcare") && headers["content-type"] != "message/rfc2822" then 302
                elsif path.include?("/flip") then mutex.synchronize { (flips += 1).odd? ? 500 : 200 }
                else Integer(path[%r{/status/(\d+)}, 1] || 200)
                end

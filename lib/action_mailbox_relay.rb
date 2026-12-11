@@ -146,6 +146,27 @@ module ActionMailboxDockerRelay
     end
   end
 
+  # username => the content type and URL path suffix of a known ingress
+  KNOWN_INGRESSES = {
+    "actionmailbox" => ["message/rfc822", "/rails/action_mailbox/relay/inbound_emails"],
+    "laravel-mailbox" => ["message/rfc2822", "/mailcare"]
+  }.freeze
+
+  # Startup warnings for settings a known ingress would reject (with 415, 302 or 404).
+  def self.warnings(username, content_type, path)
+    expected_type, expected_path = KNOWN_INGRESSES[username]
+    if expected_type.nil?
+      return [] if KNOWN_INGRESSES.values.any? { |type, _| type == content_type }
+
+      return ["Unknown CONTENT_TYPE #{content_type}: Rails expects message/rfc822, Laravel Mailbox message/rfc2822"]
+    end
+
+    warnings = []
+    warnings << "INGRESS_USERNAME #{username} expects CONTENT_TYPE #{expected_type}, not #{content_type}" if content_type != expected_type
+    warnings << "INGRESS_USERNAME #{username} expects a URL ending in #{expected_path}, not #{path}" unless path.end_with?(expected_path)
+    warnings
+  end
+
   def self.positive_integer_env(name, default)
     value = ENV.fetch(name, "").strip
     return default if value.empty?
@@ -178,6 +199,16 @@ module ActionMailboxDockerRelay
       exit 1
     end
 
+    username = ENV.fetch("INGRESS_USERNAME", "")
+    username = "actionmailbox" if username.empty?
+    content_type = ENV.fetch("CONTENT_TYPE", "")
+    content_type = KNOWN_INGRESSES.dig(username, 0) || "message/rfc822" if content_type.empty?
+    # visible ASCII only, as the Rust version's header check
+    unless content_type.match?(/\A[\t\x20-\x7e]*\z/)
+      puts "Invalid CONTENT_TYPE: #{content_type.inspect}"
+      exit 1
+    end
+
     hosts = ENV.fetch("HOSTS", "0.0.0.0")
     ports = ENV.fetch("PORTS", "2525")
     logger_severity = Logger::SEV_LABEL.index ENV.fetch("LOG_LEVEL", "WARN").upcase # WARN if not present, DEBUG if wrong/unknown
@@ -188,7 +219,8 @@ module ActionMailboxDockerRelay
     max_connections = positive_integer_env("MAX_CONNECTIONS", [Server::DEFAULT_MAX_CONNECTIONS, max_processings].max)
     max_processings = [max_processings, max_connections].min
 
-    server = Server.new(relayer: ActionMailbox::Relayer.new(url: url, password: password),
+    server = Server.new(relayer: ActionMailbox::Relayer.new(url: url, username: username, password: password,
+                                                                  content_type: content_type),
                         max_message_size: max_message_size,
                         hosts: hosts, ports: ports, logger_severity: logger_severity,
                         max_processings: max_processings, max_connections: max_connections,
@@ -204,6 +236,8 @@ module ActionMailboxDockerRelay
     # docker stop: as PID 1, Ruby cannot end itself by the signal and would exit with 1
     trap('TERM') { exit 0 }
 
+    # an empty path is "/" in the Rust version
+    warnings(username, content_type, uri.path.empty? ? "/" : uri.path).each { server.logger.warn(_1) }
     server.logger.warn("Starting ActionMailboxDockerRelayServer [based on MidiSmtpServer #{MidiSmtpServer::VERSION::STRING}|#{MidiSmtpServer::VERSION::DATE}] relaying to #{url}")
 
     # stop all threads and connections gracefully

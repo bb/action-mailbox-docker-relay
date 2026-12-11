@@ -1,4 +1,4 @@
-This provides an SMTP Service which posts any e-mail it receives to an HTTP endpoint. The primary use case is for Ruby on Rails' ActionMailbox.
+This provides an SMTP Service which posts any e-mail it receives to an HTTP endpoint. It works with Ruby on Rails' [Action Mailbox](https://guides.rubyonrails.org/action_mailbox_basics.html) and with [Laravel Mailbox](https://github.com/beyondcode/laravel-mailbox).
 
 It can be used e.g. as a Transport behind a Relay Domain behind a real mail server like Mailcow. No guarantees are made when used directly on the public internet.
 There's no filtering nor authentication... but PRs are welcome.
@@ -11,6 +11,8 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 
 * `INGRESS_PASSWORD` (required): the password which should be used to authenticate to the Rails application. 
 * `URL` (required): the URL which the e-mails should be posted to, e.g. `https://example.org/rails/action_mailbox/relay/inbound_emails`.
+* `INGRESS_USERNAME` (optional, default: `actionmailbox`): the username for HTTP Basic auth. Use `laravel-mailbox` for Laravel Mailbox.
+* `CONTENT_TYPE` (optional, default: `message/rfc2822` if `INGRESS_USERNAME` is `laravel-mailbox`, else `message/rfc822`): the `Content-Type` of the POST.
 * `HOSTS` (optional, default: `0.0.0.0`): the host or hosts (comma separated) which the server should bind to.
 * `PORTS` (optional, default: `2525`): the port or ports (comma separated) which the server should listen on.
 * `LOG_LEVEL` (optional, default: `WARN`, fallback to `DEBUG` if unknown, case-insensitive): see https://rubyapi.org/o/logger
@@ -23,7 +25,20 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 * `MAX_CONNECTIONS` (optional, default: `100`, or `MAX_PROCESSINGS` if that is higher): number of open TCP connections (waiting ones included). Beyond that, connections are answered with `421` and closed.
 * `TMPDIR` (optional, default: `/tmp`): messages larger than 1 MiB are spooled to an anonymous temporary file in this directory instead of being kept in memory.
 
-Invalid values for the `MAX_*` variables abort the start with exit code 113, a `URL` without `http://` or `https://` and a host with exit code 1.
+Invalid values for the `MAX_*` variables abort the start with exit code 113, a `URL` without `http://` or `https://` and a host with exit code 1, and so does a `CONTENT_TYPE` with characters other than visible ASCII.
+
+On startup, the relay logs a warning for a combination the ingress would reject. Each one would otherwise show up only as `451` for every mail:
+
+| `INGRESS_USERNAME` | `CONTENT_TYPE` | `URL` path | Warning |
+|---|---|---|---|
+| `actionmailbox` | `message/rfc822` | ends in `/rails/action_mailbox/relay/inbound_emails` | none |
+| `actionmailbox` | anything else | | Rails answers `415` |
+| `actionmailbox` | | ends in anything else | Rails answers `404` |
+| `laravel-mailbox` | `message/rfc2822` | ends in `/mailcare` | none |
+| `laravel-mailbox` | anything else | | Laravel answers `302` |
+| `laravel-mailbox` | | ends in anything else | Laravel answers `404` |
+| any other | `message/rfc822` or `message/rfc2822` | any | none |
+| any other | anything else | any | unknown `CONTENT_TYPE` |
 
 Fixed limits: at most 1000 recipients per message (`452`) and 1024 bytes per address (`501`).
 
@@ -95,6 +110,21 @@ networks:
     external: true
 ```
 
+
+### Laravel Mailbox
+
+Set `MAILBOX_DRIVER=mailcare` and `MAILBOX_HTTP_PASSWORD` in the Laravel app. The `mailcare` driver takes the raw message, as Action Mailbox does.
+Laravel Mailbox ignores messages without a `From` header, and still answers `200`.
+
+```yaml
+services:
+  example-mailbox:
+    image: bock/action-mailbox-docker-relay
+    environment:
+      URL: https://example.org/laravel-mailbox/mailcare
+      INGRESS_USERNAME: laravel-mailbox
+      INGRESS_PASSWORD: secr3t
+```
 
 ### Keeping large messages off the disk
 

@@ -143,6 +143,8 @@ requests: 8
 ingress 500: 451
 wrong password: 451
 ingress down: 451
+laravel-mailbox: 250 ct=message/rfc2822
+laravel-mailbox with message/rfc822: 451
 500, 200, 500: 451 250 451
 1000 bytes, 1001 bytes, 1 byte, 211 KiB, 1 byte: 250 552 250 552 250
 /tmp full, 1.5 MiB then 1 byte: 451 250
@@ -153,4 +155,13 @@ URL without http: exit 1, Invalid URL ingress:8080/x: needs http:// or https:// 
 URL without host: exit 1, Invalid URL http:///x: needs http:// or https:// and a host
 MAX_PROCESSINGS=0: exit 113, MAX_PROCESSINGS must be a positive integer
 MAX_MESSAGE_SIZE=1_000: exit 113, MAX_MESSAGE_SIZE must be a positive integer
+CONTENT_TYPE with newline: exit 1, Invalid CONTENT_TYPE: "a\nb"
+Rails defaults: no warning
+Rails with message/rfc2822: INGRESS_USERNAME actionmailbox expects CONTENT_TYPE message/rfc822, not message/rfc2822
+Rails with Laravel URL: INGRESS_USERNAME actionmailbox expects a URL ending in /rails/action_mailbox/relay/inbound_emails, not /laravel-mailbox/mailcare
+Laravel defaults: no warning
+Laravel with message/rfc822 and Rails URL: INGRESS_USERNAME laravel-mailbox expects CONTENT_TYPE message/rfc2822, not message/rfc822
+Laravel with message/rfc822 and Rails URL: INGRESS_USERNAME laravel-mailbox expects a URL ending in /mailcare, not /rails/action_mailbox/relay/inbound_emails
+other username: no warning
+other username, message/global: Unknown CONTENT_TYPE message/global: Rails expects message/rfc822, Laravel Mailbox message/rfc2822
 docker stop: exit 0

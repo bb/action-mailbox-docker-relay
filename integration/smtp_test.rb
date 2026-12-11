@@ -149,6 +149,8 @@ end
 out << "ingress 500: #{data_replies("relay-500", ["a\r\n"])}"
 out << "wrong password: #{data_replies("relay-badpw", ["a\r\n"])}"
 out << "ingress down: #{data_replies("relay-down", ["a\r\n"])}"
+out << "laravel-mailbox: #{data_replies("relay-laravel", ["a\r\n"])} ct=#{results.last["ct"]}"
+out << "laravel-mailbox with message/rfc822: #{data_replies("relay-laravel-822", ["a\r\n"])}"
 out << "500, 200, 500: #{data_replies("relay-flip", ["a\r\n", "b\r\n", "c\r\n"])}"
 
 # 4. MAX_MESSAGE_SIZE=1000 and MAX_CONNECTIONS=1 on relay-small
