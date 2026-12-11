@@ -23,7 +23,7 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 * `MAX_CONNECTIONS` (optional, default: `100`, or `MAX_PROCESSINGS` if that is higher): number of open TCP connections (waiting ones included). Beyond that, connections are answered with `421` and closed.
 * `TMPDIR` (optional, default: `/tmp`): messages larger than 1 MiB are spooled to an anonymous temporary file in this directory instead of being kept in memory.
 
-Invalid values for the `MAX_*` variables abort the start with exit code 113, a `URL` that is not http or https with exit code 1.
+Invalid values for the `MAX_*` variables abort the start with exit code 113, a `URL` without `http://` or `https://` and a host with exit code 1.
 
 Fixed limits: at most 1000 recipients per message (`452`) and 1024 bytes per address (`501`).
 
@@ -132,4 +132,4 @@ The integration test runs an image against a fake ingress and compares the SMTP 
 docker build -t action-mailbox-docker-relay . && integration/run.sh action-mailbox-docker-relay
 ```
 
-CI runs it before every push to Docker Hub.
+CI runs it for every pull request and before every push to Docker Hub.

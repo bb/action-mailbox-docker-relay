@@ -152,7 +152,10 @@ out << "ingress down: #{data_replies("relay-down", ["a\r\n"])}"
 out << "500, 200, 500: #{data_replies("relay-flip", ["a\r\n", "b\r\n", "c\r\n"])}"
 
 # 4. MAX_MESSAGE_SIZE=1000 and MAX_CONNECTIONS=1 on relay-small
-out << "1000 bytes, 1001 bytes, 1 byte: #{data_replies("relay-small", ["x" * 1000 + "\r\n", "x" * 1001 + "\r\n", "x\r\n"])}"
+# 211 KiB arrives in several 64 KiB pieces: the limit must count across all of them
+big = "#{"x" * 78}\r\n" * 2700
+out << "1000 bytes, 1001 bytes, 1 byte, 211 KiB, 1 byte: " +
+       data_replies("relay-small", ["x" * 1000 + "\r\n", "x" * 1001 + "\r\n", "x\r\n", big, "x\r\n"])
 held = Session.new("relay-small")
 second = Session.new("relay-small")
 out << "second connection: #{second.log.first}"

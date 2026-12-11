@@ -144,10 +144,11 @@ ingress 500: 451
 wrong password: 451
 ingress down: 451
 500, 200, 500: 451 250 451
-1000 bytes, 1001 bytes, 1 byte: 250 552 250
+1000 bytes, 1001 bytes, 1 byte, 211 KiB, 1 byte: 250 552 250 552 250
 second connection: S: 421 Service too busy or not available, closing transmission channel
 no URL: exit 111, URL is required
 no password: exit 112, INGRESS_PASSWORD is required
-URL without http: exit 1, Invalid URL ingress:8080/x: only http and https are supported
+URL without http: exit 1, Invalid URL ingress:8080/x: needs http:// or https:// and a host
+URL without host: exit 1, Invalid URL http:///x: needs http:// or https:// and a host
 MAX_PROCESSINGS=0: exit 113, MAX_PROCESSINGS must be a positive integer
 docker stop: exit 0

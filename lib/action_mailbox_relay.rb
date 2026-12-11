@@ -166,8 +166,8 @@ module ActionMailboxDockerRelay
       exit 112
     end
     uri = URI(url) rescue nil
-    unless uri.is_a?(URI::HTTP) && uri.host
-      puts "Invalid URL #{url}: only http and https are supported"
+    unless uri.is_a?(URI::HTTP) && !uri.host.to_s.empty?
+      puts "Invalid URL #{url}: needs http:// or https:// and a host"
       exit 1
     end
 
