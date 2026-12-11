@@ -9,7 +9,7 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 RUBY_IMAGE=${RUBY_IMAGE:-ruby:4.0.10-alpine3.24}
 NET=relay-test-$$
 URL=http://ingress:8080/rails/action_mailbox/relay/inbound_emails
-CONTAINERS="ingress relay relay-500 relay-badpw relay-down relay-flip relay-small"
+CONTAINERS="ingress relay relay-500 relay-badpw relay-down relay-flip relay-small relay-full"
 
 cleanup() {
   for c in $CONTAINERS; do docker rm -f "$NET-$c" >/dev/null 2>&1 || true; done
@@ -33,6 +33,7 @@ relay relay-badpw -e URL=$URL -e INGRESS_PASSWORD=wrong
 relay relay-down -e URL=http://ingress:9999/
 relay relay-flip -e URL=http://ingress:8080/flip
 relay relay-small -e URL=$URL -e MAX_MESSAGE_SIZE=1000 -e MAX_CONNECTIONS=1
+relay relay-full -e URL=$URL --tmpfs /tmp:size=1m
 
 # configuration errors: exit code and message (log lines with a timestamp are skipped)
 startup() { # startup <label> <docker run options...>

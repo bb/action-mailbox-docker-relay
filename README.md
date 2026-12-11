@@ -96,6 +96,21 @@ networks:
 ```
 
 
+### Keeping large messages off the disk
+
+Messages over 1 MiB are spooled to `/tmp`. To keep them in memory instead, mount `/tmp` as tmpfs and size it for `MAX_PROCESSINGS` times the largest message you expect. If it fills up, the relay answers `451` and the sender retries later.
+
+```yaml
+services:
+  example-mailbox:
+    image: bock/action-mailbox-docker-relay
+    environment:
+      URL: https://example.org/rails/action_mailbox/relay/inbound_emails
+      INGRESS_PASSWORD: secr3t
+    tmpfs:
+      - /tmp:size=2g
+```
+
 ### Public (use at your own risk)
 
 ```yaml

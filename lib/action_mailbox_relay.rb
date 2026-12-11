@@ -82,6 +82,10 @@ module ActionMailboxDockerRelay
       spool.write(ctx[:message][:data])
       ctx[:message][:data].clear
 
+      if spool.error
+        logger.error("Unable to spool message: #{spool.error.message}")
+        raise MidiSmtpServer::Smtpd451Exception
+      end
       if spool.overflow?
         logger.warn("Mail from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]} rejected: #{spool.message_bytesize} bytes exceed MAX_MESSAGE_SIZE of #{max_message_size} bytes")
         raise MidiSmtpServer::Smtpd552Exception

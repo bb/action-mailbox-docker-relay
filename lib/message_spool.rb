@@ -14,7 +14,8 @@ module ActionMailboxDockerRelay
   class MessageSpool
     MEMORY_LIMIT = 1024 * 1024
 
-    attr_reader :message_bytesize
+    # the first write error (e.g. ENOSPC); the caller answers 451 so the sender retries
+    attr_reader :message_bytesize, :error
 
     def initialize(max_size:, prefix: "")
       @max_size = max_size
@@ -25,7 +26,7 @@ module ActionMailboxDockerRelay
 
     def write(chunk)
       @message_bytesize += chunk.bytesize
-      return if overflow?
+      return if overflow? || error
 
       if @file
         @file.write(chunk)
@@ -33,6 +34,10 @@ module ActionMailboxDockerRelay
         @buffer << chunk
         spill! if @buffer.bytesize > MEMORY_LIMIT
       end
+    rescue SystemCallError, IOError => e
+      # raising here would make the gem answer 500 for every remaining line
+      @error = e
+      close
     end
 
     def overflow?
