@@ -10,36 +10,27 @@ require "uri"
 
 module ActionMailbox
   class Relayer
-    class Result < Struct.new(:status_code, :message)
+    # Every failure is reported as transient (4.x.x), as in Rails' relayer.
+    Result = Data.define(:status_code, :message) do
       def success?
-        !failure?
-      end
-
-      def failure?
-        transient_failure? || permanent_failure?
+        !transient_failure?
       end
 
       def transient_failure?
         status_code.start_with?("4.")
-      end
-
-      def permanent_failure?
-        status_code.start_with?("5.")
       end
     end
 
     CONTENT_TYPE = "message/rfc822"
     USER_AGENT   = "action-mailbox-docker-relay v#{ActionMailboxDockerRelay.version} https://github.com/bb/action-mailbox-docker-relay"
 
-    attr_reader :uri, :username, :password
-
     def initialize(url:, username: "actionmailbox", password:)
-      @uri, @username, @password = URI(url), username, password
+      @uri = URI(url)
       @authorization = "Basic #{["#{username}:#{password}"].pack("m0")}".freeze
       @idle = Thread::Queue.new
     end
 
-    # source: a String, or anything responding to #to_io and #bytesize (e.g. MessageSpool)
+    # source: anything responding to #to_io and #bytesize (MessageSpool)
     def relay(source)
       case response = post(source)
       when Net::HTTPSuccess
@@ -59,16 +50,12 @@ module ActionMailbox
 
     private
       def post(source)
-        request = Net::HTTP::Post.new(uri)
+        request = Net::HTTP::Post.new(@uri)
         request["Content-Type"]  = CONTENT_TYPE
         request["User-Agent"]    = USER_AGENT
         request["Authorization"] = @authorization
-        if source.respond_to?(:to_io)
-          request.body_stream    = source.to_io
-          request.content_length = source.bytesize
-        else
-          request.body = source
-        end
+        request.body_stream      = source.to_io
+        request.content_length   = source.bytesize
 
         with_connection { |http| http.request(request) }
       end
@@ -91,17 +78,16 @@ module ActionMailbox
       end
 
       def new_connection
-        Net::HTTP.new(uri.host, uri.port).tap do |connection|
-          if uri.scheme == "https"
-            require "openssl"
-
-            connection.use_ssl     = true
-            connection.verify_mode = OpenSSL::SSL::VERIFY_PEER
+        # hostname, not host: strips the brackets of an IPv6 literal
+        Net::HTTP.new(@uri.hostname, @uri.port).tap do |http|
+          if @uri.scheme == "https"
+            http.use_ssl     = true
+            http.verify_mode = OpenSSL::SSL::VERIFY_PEER
           end
 
-          connection.open_timeout       = 1
-          connection.read_timeout       = 10
-          connection.keep_alive_timeout = 2
+          http.open_timeout       = 1
+          http.read_timeout       = 10
+          http.keep_alive_timeout = 2
         end
       end
   end
