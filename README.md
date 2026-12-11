@@ -20,10 +20,10 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
   * DEBUG: everything
 * `MAX_MESSAGE_SIZE` (optional, default: `104857600` = 100 MiB): largest accepted message in bytes. Larger messages are rejected after the end of `DATA` with `552 Requested mail action aborted: exceeded storage allocation`; the bytes beyond the limit are discarded, not buffered.
 * `MAX_PROCESSINGS` (optional, default: `16`): number of SMTP sessions handled simultaneously. Further connections are accepted but wait for a free slot before they get the greeting.
-* `MAX_CONNECTIONS` (optional, default: unlimited): number of open TCP connections (waiting ones included). Beyond that, connections are answered with `421` and closed.
+* `MAX_CONNECTIONS` (optional, default: `100`, or `MAX_PROCESSINGS` if that is higher): number of open TCP connections (waiting ones included). Beyond that, connections are answered with `421` and closed.
 * `TMPDIR` (optional, default: `/tmp`): messages larger than 1 MiB are spooled to an anonymous temporary file in this directory instead of being kept in memory.
 
-Invalid values for the `MAX_*` variables abort the start with exit code 113.
+Invalid values for the `MAX_*` variables abort the start with exit code 113, a `URL` that is not http or https with exit code 1.
 
 Fixed limits: at most 1000 recipients per message (`452`) and 1024 bytes per address (`501`).
 
@@ -61,8 +61,8 @@ services:
     environment:
       URL: https://example.org/rails/action_mailbox/relay/inbound_emails
       INGRESS_PASSWORD: secr3t
-  networks:
-    - mailcowdockerized_mailcow-network
+    networks:
+      - mailcowdockerized_mailcow-network
 
 networks:
   mailcowdockerized_mailcow-network:
@@ -89,7 +89,6 @@ services:
     environment:
       URL: https://www.example.com/rails/action_mailbox/relay/inbound_emails
       INGRESS_PASSWORD: secr3t
-      # staging: Passwort sowohl in der Instanz als auch in Caddy basicauth
 
 networks:
   mailcowdockerized_mailcow-network:
@@ -106,9 +105,8 @@ services:
     environment:
       URL: https://example.org/rails/action_mailbox/relay/inbound_emails
       INGRESS_PASSWORD: secr3t
-      PORTS: 25
     ports:
-      - "0.0.0.0:25:25
+      - "25:2525"
 ```
 
 ## Alternative approaches
@@ -125,3 +123,13 @@ You do not need this, if you use Amazon SES/SNS. In this case you can use other 
 
 [mail_room](https://github.com/tpitale/mail_room) gem allows polling IMAP mailboxes, so you could use it with GMail. It also works with Outlook / Hotmail.
 
+
+## Testing
+
+The integration test runs an image against a fake ingress and compares the SMTP dialog and every relayed message with `integration/expected.txt` (needs only Docker):
+
+```sh
+docker build -t action-mailbox-docker-relay . && integration/run.sh action-mailbox-docker-relay
+```
+
+CI runs it before every push to Docker Hub.

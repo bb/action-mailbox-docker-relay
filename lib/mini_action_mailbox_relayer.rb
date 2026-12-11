@@ -4,9 +4,7 @@
 # Changes: the body is streamed from an IO (see MessageSpool) instead of a String, and HTTP connections
 # are kept alive in a small pool shared by all SMTP sessions instead of opening one per message.
 
-require_relative "version"
 require "net/http"
-require "uri"
 
 module ActionMailbox
   class Relayer
@@ -22,7 +20,8 @@ module ActionMailbox
     end
 
     CONTENT_TYPE = "message/rfc822"
-    USER_AGENT   = "action-mailbox-docker-relay v#{ActionMailboxDockerRelay.version} https://github.com/bb/action-mailbox-docker-relay"
+    VERSION      = "0.0.1"
+    USER_AGENT   = "action-mailbox-docker-relay v#{VERSION} https://github.com/bb/action-mailbox-docker-relay"
 
     def initialize(url:, username: "actionmailbox", password:)
       @uri = URI(url)

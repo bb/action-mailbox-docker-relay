@@ -11,6 +11,7 @@ module ActionMailboxDockerRelay
   class Server < MidiSmtpServer::Smtpd
     DEFAULT_MAX_MESSAGE_SIZE = 100 * 1024 * 1024
     DEFAULT_MAX_PROCESSINGS = 16
+    DEFAULT_MAX_CONNECTIONS = 100
     # message data is moved from the session buffer into the spool in chunks of this size
     FLUSH_THRESHOLD = 64 * 1024
     LINE_BREAK = "\r\n"
@@ -164,6 +165,11 @@ module ActionMailboxDockerRelay
       puts "INGRESS_PASSWORD is required"
       exit 112
     end
+    uri = URI(url) rescue nil
+    unless uri.is_a?(URI::HTTP) && uri.host
+      puts "Invalid URL #{url}: only http and https are supported"
+      exit 1
+    end
 
     hosts = ENV.fetch("HOSTS", "0.0.0.0")
     ports = ENV.fetch("PORTS", "2525")
@@ -171,8 +177,9 @@ module ActionMailboxDockerRelay
 
     max_message_size = positive_integer_env("MAX_MESSAGE_SIZE", Server::DEFAULT_MAX_MESSAGE_SIZE)
     max_processings = positive_integer_env("MAX_PROCESSINGS", Server::DEFAULT_MAX_PROCESSINGS)
-    max_connections = positive_integer_env("MAX_CONNECTIONS", nil)
-    max_processings = [max_processings, max_connections].min if max_connections
+    # waiting connections hold a thread each: cap them so a flood gets 421 instead
+    max_connections = positive_integer_env("MAX_CONNECTIONS", [Server::DEFAULT_MAX_CONNECTIONS, max_processings].max)
+    max_processings = [max_processings, max_connections].min
 
     server = Server.new(relayer: ActionMailbox::Relayer.new(url: url, password: password),
                         max_message_size: max_message_size,
@@ -187,10 +194,12 @@ module ActionMailboxDockerRelay
       ctrl_c_pressed = true
       exit 0
     end
+    # docker stop: as PID 1, Ruby cannot end itself by the signal and would exit with 1
+    trap('TERM') { exit 0 }
 
     server.logger.warn("Starting ActionMailboxDockerRelayServer [based on MidiSmtpServer #{MidiSmtpServer::VERSION::STRING}|#{MidiSmtpServer::VERSION::DATE}] relaying to #{url}")
 
-    # also runs on SIGTERM (docker stop): stop all threads and connections gracefully
+    # stop all threads and connections gracefully
     at_exit do
       server.logger.warn('Ctrl-C interrupted, exit now...') if ctrl_c_pressed
       server.logger.info('Shutdown ActionMailboxDockerRelayServer...')

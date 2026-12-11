@@ -1,0 +1,153 @@
+S: 220 smtp.test says welcome!
+C: "NOOP\r\n"
+S: 250 OK
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 503 Bad sequence of commands
+C: "RSET\r\n"
+S: 503 Bad sequence of commands
+C: "FOO\r\n"
+S: 500 Syntax error, command unrecognised or error in parameters or arguments
+C: "STARTTLS\r\n"
+S: 500 Syntax error, command unrecognised or error in parameters or arguments
+C: "AUTH PLAIN\r\n"
+S: 500 Syntax error, command unrecognised or error in parameters or arguments
+C: "DATA\r\n"
+S: 503 Bad sequence of commands
+C: "EHLO client.test\r\n"
+S: 250-smtp.test at your service!\r\n250 OK
+C: "EHLO again\r\n"
+S: 503 Bad sequence of commands
+C: "RSET\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 503 Bad sequence of commands
+C: "MAIL FROM:<a@x.test> BODY=8BITMIME\r\n"
+S: 501 Syntax error in parameters or arguments
+C: "MAIL FROM:<a@x.test> SMTPUTF8\r\n"
+S: 501 Syntax error in parameters or arguments
+C: "MAIL FROM:<a@x.test> BODY=FOO\r\n"
+S: 501 Syntax error in parameters or arguments
+C: "mail from:  <a@x.test>  \r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 503 Bad sequence of commands
+C: "rcpt to:<b@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<c@x.test>\r\n"
+S: 250 OK
+C: "NOOP\r\nNOOP\r\n"
+S: 500 Bad input, PIPELINING is not allowed
+S: 250 OK
+C: "RSET\r\n"
+S: 250 OK
+C: "HELO x\r\n"
+S: 503 Bad sequence of commands
+C: "QUIT\r\n"
+S: 221 Service closing transmission channel
+S: 220 smtp.test says welcome!
+C: "helo\r\n"
+S: 250 OK smtp.test at your service!
+C: "ehlo\r\n"
+S: 503 Bad sequence of commands
+C: "HELO x\r\n"
+S: 503 Bad sequence of commands
+C: "quit\r\n"
+S: 221 Service closing transmission channel
+S: 220 smtp.test says welcome!
+C: "EHLO x\r\n"
+S: 250-smtp.test at your service!\r\n250 OK
+C: "MAIL FROM:<aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@x.test>\r\n"
+S: 501 Syntax error in parameters or arguments
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@x.test>\r\n"
+S: 501 Syntax error in parameters or arguments
+1001 x RCPT: {"S: 250 OK" => 1000, "S: 452 Requested action not taken: insufficient system storage" => 1}
+C: "QUIT\r\n"
+S: 221 Service closing transmission channel
+S: 220 smtp.test says welcome!
+C: "EHLO c\r\n"
+S: 250-smtp.test at your service!\r\n250 OK
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<c@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:d@x.test\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "MAIL FROM:<a@x.test>\r\n"
+S: 250 OK
+C: "RCPT TO:<b@x.test>\r\n"
+S: 250 OK
+C: "DATA\r\n"
+S: 354 Enter message, ending with "." on a line by itself
+S: 250 Requested mail action okay, completed
+C: "QUIT\r\n"
+S: 221 Service closing transmission channel
+BODY simple: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY multi-rcpt: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY dots+cr+lf: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY empty: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY smuggle-lf: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY smuggle-crlf-lf: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY 200KiB: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+BODY 5MiB: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
+UA: action-mailbox-docker-relay v0.0.1 https://github.com/bb/action-mailbox-docker-relay
+requests: 8
+ingress 500: 451
+wrong password: 451
+ingress down: 451
+500, 200, 500: 451 250 451
+1000 bytes, 1001 bytes, 1 byte: 250 552 250
+second connection: S: 421 Service too busy or not available, closing transmission channel
+no URL: exit 111, URL is required
+no password: exit 112, INGRESS_PASSWORD is required
+URL without http: exit 1, Invalid URL ingress:8080/x: only http and https are supported
+MAX_PROCESSINGS=0: exit 113, MAX_PROCESSINGS must be a positive integer
+docker stop: exit 0
