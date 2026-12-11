@@ -26,6 +26,9 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 Invalid values for the `MAX_*` variables abort the start with exit code 113.
 
 Fixed limits: at most 1000 recipients per message (`452`) and 1024 bytes per address (`501`).
+
+A message is only accepted (`250`) once the ingress has answered with a 2xx status. If the ingress is unreachable, times out, rejects the credentials or answers with any other status, the relay replies `451 Requested action aborted: local error in processing`, so the sending mail server keeps the message and retries later. The cause is logged as `TRANSIENT FAILURE`.
+
 `DATA` ends only on `.` CRLF after a CRLF-terminated line; any other lone `.` (e.g. after a bare LF) is kept as message content, which prevents SMTP smuggling.
 
 

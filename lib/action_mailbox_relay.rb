@@ -89,18 +89,21 @@ module ActionMailboxDockerRelay
         raise MidiSmtpServer::Smtpd552Exception
       end
 
-      relayer.relay(spool).tap do |result|
-        logger.info("Mail from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]}")
+      result = relayer.relay(spool)
+      logger.info("Mail from: #{ctx[:envelope][:from]} for recipient(s): #{ctx[:envelope][:to]}")
 
-        case
-        when result.success?
-          logger.debug("SUCCESS: #{result.message}")
-        when result.transient_failure?
-          logger.warn("TRANSIENT FAILURE: #{result.message}")
-        else
-          logger.error("UNKNOWN FAILURE: #{result.message}")
-        end
+      case
+      when result.success?
+        logger.debug("SUCCESS: #{result.message}")
+      when result.transient_failure?
+        logger.warn("TRANSIENT FAILURE: #{result.message}")
+      else
+        logger.error("UNKNOWN FAILURE: #{result.message}")
       end
+
+      # Only accept the mail once the ingress has it: a 451 makes the sending server
+      # keep the mail and retry later instead of considering it delivered.
+      raise MidiSmtpServer::Smtpd451Exception unless result.success?
     ensure
       release_spool(ctx)
     end
