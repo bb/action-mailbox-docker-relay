@@ -13,7 +13,7 @@ module ActionMailbox
       def success? = status_code == "2.0.0"
     end
 
-    VERSION      = "0.0.1"
+    VERSION      = "1.0.0"
     USER_AGENT   = "action-mailbox-docker-relay v#{VERSION} https://github.com/bb/action-mailbox-docker-relay"
 
     def initialize(url:, username:, password:, content_type:)
