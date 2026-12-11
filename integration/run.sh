@@ -63,6 +63,7 @@ actual=$(
   startup "URL without http" -e URL=ingress:8080/x -e INGRESS_PASSWORD=x
   startup "URL without host" -e URL=http:///x -e INGRESS_PASSWORD=x
   startup "MAX_PROCESSINGS=0" -e URL=$URL -e INGRESS_PASSWORD=x -e MAX_PROCESSINGS=0
+  startup "MAX_MESSAGE_SIZE=1_000" -e URL=$URL -e INGRESS_PASSWORD=x -e MAX_MESSAGE_SIZE=1_000
   docker stop "$NET-relay" >/dev/null
   printf '%s\n' "docker stop: exit $(docker inspect -f '{{.State.ExitCode}}' "$NET-relay")"
 )

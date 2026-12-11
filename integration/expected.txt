@@ -152,4 +152,5 @@ no password: exit 112, INGRESS_PASSWORD is required
 URL without http: exit 1, Invalid URL ingress:8080/x: needs http:// or https:// and a host
 URL without host: exit 1, Invalid URL http:///x: needs http:// or https:// and a host
 MAX_PROCESSINGS=0: exit 113, MAX_PROCESSINGS must be a positive integer
+MAX_MESSAGE_SIZE=1_000: exit 113, MAX_MESSAGE_SIZE must be a positive integer
 docker stop: exit 0

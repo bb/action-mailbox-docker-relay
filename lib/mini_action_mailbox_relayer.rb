@@ -10,13 +10,7 @@ module ActionMailbox
   class Relayer
     # Every failure is reported as transient (4.x.x), as in Rails' relayer.
     Result = Data.define(:status_code, :message) do
-      def success?
-        !transient_failure?
-      end
-
-      def transient_failure?
-        status_code.start_with?("4.")
-      end
+      def success? = status_code == "2.0.0"
     end
 
     CONTENT_TYPE = "message/rfc822"

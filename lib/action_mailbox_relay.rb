@@ -150,6 +150,9 @@ module ActionMailboxDockerRelay
     value = ENV.fetch(name, "").strip
     return default if value.empty?
 
+    # digits only, as in the Rust version: Integer() alone would also accept "1_000"
+    raise ArgumentError unless value.match?(/\A\+?\d+\z/)
+
     Integer(value, 10).tap { |int| raise ArgumentError unless int.positive? }
   rescue ArgumentError
     puts "#{name} must be a positive integer"
