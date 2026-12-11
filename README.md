@@ -115,6 +115,7 @@ networks:
 
 Set `MAILBOX_DRIVER=mailcare` and `MAILBOX_HTTP_PASSWORD` in the Laravel app. The `mailcare` driver takes the raw message, as Action Mailbox does.
 Laravel Mailbox ignores messages without a `From` header, and still answers `200`.
+If you changed `MAILBOX_HTTP_USERNAME`, set the same `INGRESS_USERNAME` and also `CONTENT_TYPE: message/rfc2822`: that default only applies to the username `laravel-mailbox`.
 
 ```yaml
 services:
