@@ -5,7 +5,14 @@ There's no filtering nor authentication... but PRs are welcome.
 
 Source: https://github.com/bb/action-mailbox-docker-relay
 
+It is written in Rust (tokio + reqwest) and ships as a ~2.6 MB `scratch` image that idles at ~2 MiB RAM.
+The SMTP dialog is a faithful port of [midi-smtp-server](https://github.com/4commerce-technologies-AG/midi-smtp-server), which the earlier Ruby version used,
+and the HTTP request matches [ActionMailbox::Relayer](https://github.com/rails/rails/blob/main/actionmailbox/lib/action_mailbox/relayer.rb).
+Messages are streamed: memory stays flat even for 100 MiB mails.
+
 Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
+
+The Ruby version (1.x) is still available: pin `bock/action-mailbox-docker-relay:1` to keep it. Its source is at the tag [v1.0.0](https://github.com/bb/action-mailbox-docker-relay/tree/v1.0.0).
 
 ## Environment
 
@@ -15,7 +22,7 @@ Docker Hub: https://hub.docker.com/r/bock/action-mailbox-docker-relay
 * `CONTENT_TYPE` (optional, default: `message/rfc2822` if `INGRESS_USERNAME` is `laravel-mailbox`, else `message/rfc822`): the `Content-Type` of the POST.
 * `HOSTS` (optional, default: `0.0.0.0`): the host or hosts (comma separated) which the server should bind to.
 * `PORTS` (optional, default: `2525`): the port or ports (comma separated) which the server should listen on.
-* `LOG_LEVEL` (optional, default: `WARN`, fallback to `DEBUG` if unknown, case-insensitive): see https://rubyapi.org/o/logger
+* `LOG_LEVEL` (optional, default: `WARN`, fallback to `DEBUG` if unknown, case-insensitive): one of `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`, `ANY`
   * ERROR: only failures printed to stdout
   * WARN: messages on startup, shutdown, transient errors
   * INFO: one line per mail processed
@@ -163,19 +170,20 @@ You *do not* need this, if you run and configure your own mail server like those
 
 You do not need this, if you use Amazon SES/SNS. In this case you can use other 3rd party integrations like [action_mailbox_amazon_ingress](https://github.com/bobf/action_mailbox_amazon_ingress).
 
-[Action-mailbox-docker-postfix-relay](https://github.com/Loumaris/action-mailbox-docker-postfix-relay) by Loumaris / Christian Heimke provides roughly the same features, however you *must* build the Docker images yourself as the configuration will be hardcoded. It runs a full Postfix server and contains a minimal Rails app while this project only runs a single Ruby executable which receives the Mail and triggers the webhook. Their Docker image size on disk is ~675 MB while this is ~42 MB.
+[Action-mailbox-docker-postfix-relay](https://github.com/Loumaris/action-mailbox-docker-postfix-relay) by Loumaris / Christian Heimke provides roughly the same features, however you *must* build the Docker images yourself as the configuration will be hardcoded. It runs a full Postfix server and contains a minimal Rails app while this project only runs a single static binary which receives the Mail and triggers the webhook. Their Docker image size on disk is ~675 MB while this is ~2.6 MB.
 
 [PostalServer allows receiving e-mail by HTTP](https://docs.postalserver.io/developer/http-payloads), however you'll need a custom Action Mailbox ingress to process their raw message payload.
 
 [mail_room](https://github.com/tpitale/mail_room) gem allows polling IMAP mailboxes, so you could use it with GMail. It also works with Outlook / Hotmail.
 
 
-## Testing
-
-The integration test runs an image against a fake ingress and compares the SMTP dialog and every relayed message with `integration/expected.txt` (needs only Docker):
+## Development
 
 ```sh
-docker build -t action-mailbox-docker-relay . && integration/run.sh action-mailbox-docker-relay
+cargo test
+cargo build --release
+docker build -t action-mailbox-docker-relay .
+integration/run.sh action-mailbox-docker-relay
 ```
 
-CI runs it for every pull request and before every push to Docker Hub.
+The integration test runs the image against a fake ingress and compares the SMTP dialog and every relayed message with `integration/expected.txt`. It is shared with the Ruby version, and CI runs it for every pull request and before every push to Docker Hub.

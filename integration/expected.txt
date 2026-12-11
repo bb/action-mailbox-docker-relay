@@ -138,7 +138,7 @@ BODY smuggle-lf: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_e
 BODY smuggle-crlf-lf: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
 BODY 200KiB: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
 BODY 5MiB: OK ct=message/rfc822 path=/rails/action_mailbox/relay/inbound_emails
-UA: action-mailbox-docker-relay v1.0.0 https://github.com/bb/action-mailbox-docker-relay
+UA: action-mailbox-docker-relay v2.0.0 https://github.com/bb/action-mailbox-docker-relay
 requests: 8
 ingress 500: 451
 wrong password: 451

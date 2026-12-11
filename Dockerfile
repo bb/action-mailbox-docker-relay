@@ -1,31 +1,31 @@
-ARG RUBY_IMAGE=ruby:4.0.10-alpine3.24
+FROM rust:1.100-alpine3.24 AS builder
 
-FROM ${RUBY_IMAGE} AS builder
+RUN apk add --no-cache musl-dev ca-certificates
+WORKDIR /src
 
-WORKDIR "/relay"
-COPY Gemfile Gemfile.lock /relay/
+# build dependencies in their own layer
+COPY Cargo.toml Cargo.lock ./
+RUN mkdir src && echo 'fn main() {}' > src/main.rs \
+ && cargo build --release --locked \
+ && rm -rf src
 
-ENV BUNDLE_DEPLOYMENT=1
-ENV BUNDLE_PATH=/relay/vendor/bundle
-# --standalone writes vendor/bundle/bundler/setup.rb, which puts the gems on the load path
-# without Bundler or GEM_HOME (whose path would contain the Ruby ABI version).
-# Only the installed gems are needed at runtime: drop downloaded .gem archives and docs.
-RUN bundle install --standalone \
- && rm -rf vendor/bundle/ruby/*/cache vendor/bundle/ruby/*/doc vendor/bundle/ruby/*/build_info
+COPY src src
+RUN touch src/main.rs \
+ && cargo build --release --locked \
+ && mkdir -p /rootfs/tmp /rootfs/etc/ssl/certs \
+ && chmod 1777 /rootfs/tmp \
+ && cp target/release/action-mailbox-docker-relay /rootfs/ \
+ && cp /etc/ssl/certs/ca-certificates.crt /rootfs/etc/ssl/certs/
 
-COPY lib/* /relay
-
-FROM dhi.io/${RUBY_IMAGE}
-
-# did_you_mean, error_highlight and syntax_suggest are developer aids; skipping them saves startup time and RAM
-ENV RUBYOPT="--disable-did_you_mean --disable-error_highlight --disable-syntax_suggest"
+# static binary, CA bundle for https ingress URLs, /tmp for spooling large messages
+FROM scratch
 
 LABEL org.opencontainers.image.authors="Benjamin Bock <bb-docker-images@bock.be>"
 LABEL org.opencontainers.image.licenses="MIT"
 
+COPY --from=builder /rootfs /
+
+USER 65532:65532
 EXPOSE 2525
 
-WORKDIR "/relay"
-COPY --from=builder /relay /relay
-
-CMD ["ruby", "-w", "-r/relay/vendor/bundle/bundler/setup", "/relay/action_mailbox_relay.rb"]
+CMD ["/action-mailbox-docker-relay"]
