@@ -54,7 +54,6 @@ module ActionMailboxDockerRelay
     def to_io
       return StringIO.new(@buffer) unless @file
 
-      @file.flush
       @file.rewind
       @file
     end
@@ -71,6 +70,8 @@ module ActionMailboxDockerRelay
 
     def spill!
       @file = Tempfile.create(anonymous: true, binmode: true)
+      # unbuffered: a full disk fails in #write (=> #error), not later while relaying
+      @file.sync = true
       @file.write(@buffer)
       @buffer.clear
       @buffer = nil

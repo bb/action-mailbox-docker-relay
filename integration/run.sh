@@ -33,7 +33,7 @@ relay relay-badpw -e URL=$URL -e INGRESS_PASSWORD=wrong
 relay relay-down -e URL=http://ingress:9999/
 relay relay-flip -e URL=http://ingress:8080/flip
 relay relay-small -e URL=$URL -e MAX_MESSAGE_SIZE=1000 -e MAX_CONNECTIONS=1
-relay relay-full -e URL=$URL --tmpfs /tmp:size=1m
+relay relay-full -e URL=$URL --tmpfs /tmp:size=1200k
 
 # configuration errors: exit code and message (log lines with a timestamp are skipped)
 startup() { # startup <label> <docker run options...>

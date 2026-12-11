@@ -156,8 +156,10 @@ out << "500, 200, 500: #{data_replies("relay-flip", ["a\r\n", "b\r\n", "c\r\n"])
 big = "#{"x" * 78}\r\n" * 2700
 out << "1000 bytes, 1001 bytes, 1 byte, 211 KiB, 1 byte: " +
        data_replies("relay-small", ["x" * 1000 + "\r\n", "x" * 1001 + "\r\n", "x\r\n", big, "x\r\n"])
-# 5. full /tmp: mails over 1 MiB are spooled there; 451 lets the sender retry later
-out << "/tmp full, 2 MiB then 1 byte: #{data_replies("relay-full", ["#{"x" * 78}\r\n" * 27_000, "x\r\n"])}"
+# 5. full /tmp: mails over 1 MiB are spooled there; 451 lets the sender retry later.
+# With 1200 KiB of /tmp, the first MiB fits and the rest does not, so the disk runs out
+# while the spool is written (Ruby) or flushed for sending (Rust).
+out << "/tmp full, 1.5 MiB then 1 byte: #{data_replies("relay-full", ["#{"x" * 78}\r\n" * 19_660, "x\r\n"])}"
 
 held = Session.new("relay-small")
 second = Session.new("relay-small")

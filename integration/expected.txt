@@ -145,7 +145,7 @@ wrong password: 451
 ingress down: 451
 500, 200, 500: 451 250 451
 1000 bytes, 1001 bytes, 1 byte, 211 KiB, 1 byte: 250 552 250 552 250
-/tmp full, 2 MiB then 1 byte: 451 250
+/tmp full, 1.5 MiB then 1 byte: 451 250
 second connection: S: 421 Service too busy or not available, closing transmission channel
 no URL: exit 111, URL is required
 no password: exit 112, INGRESS_PASSWORD is required
