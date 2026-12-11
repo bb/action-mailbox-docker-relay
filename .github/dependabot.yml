@@ -1,0 +1,19 @@
+# weekly update PRs, grouped per ecosystem; CI tests each before it can be merged
+# no docker entry: Dependabot cannot read the ${RUBY_IMAGE} in the Dockerfile's FROM lines,
+# so bump RUBY_IMAGE by hand
+version: 2
+updates:
+  - package-ecosystem: bundler
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
